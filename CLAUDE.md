@@ -16,6 +16,7 @@ make app                                    # release build → build/Scrapbench
 make app SIGN="Developer ID Application: …" # sign with a real identity (hardened runtime)
 make run                                    # build + open the app
 make dmg                                    # after make app: build/Scrapbench-<version>.dmg (app + Applications link)
+make appstore                               # sandboxed build, ad-hoc; with SIGN_APP/SIGN_PKG/PROFILE also the .pkg
 make test                                   # = swift test (ScrapbenchCore only)
 swift test --filter ScrapFormatterTests                      # one suite
 swift test --filter ScrapFormatterTests/openOnEmptyText      # one test
@@ -39,6 +40,16 @@ is verified by running the app.
   and `/System/Library/CoreServices/pbs -update`. It can be invoked without the UI from a
   small Swift tool calling `NSPerformService("Take to Scrapbench", pasteboard)`.
 
+- The sandboxed build (`make appstore`) uses the container
+  `~/Library/Containers/org.nosenko.Scrapbench/`: its own defaults, scrap file, Transformers
+  folder. The first sandboxed launch on a machine MOVES `~/Library/Preferences/org.nosenko.Scrapbench.plist`
+  into the container (macOS container migration), and from then on `defaults read/write
+  org.nosenko.Scrapbench` addresses the container, not the host plist. Copy the plist aside
+  before the first `make appstore` run, restore it with
+  `defaults import ~/Library/Preferences/org.nosenko.Scrapbench.plist <copy>`.
+  Deleting the container repeats the migration. Driving the sandboxed app with System Events
+  needs a launch through `open build/Scrapbench.app`, not the binary; key events from
+  `demo-driver` land in the terminal unless the panel is key, so prefer AX clicks there.
 - Script transformers live in `~/Library/Application Support/Scrapbench/Transformers/`; put a
   few throwaway scripts there (`sleep 5; tr a-z A-Z`, `exit 3`) to check the asynchronous path.
 - Prompt transformers without a real key: `python3 -I Scripts/mock-ai-server.py` speaks both
@@ -110,7 +121,10 @@ Two targets with different language modes (see `Package.swift`):
     `org.nosenko.Scrapbench`, accounts `anthropic` / `other`); they are never written to
     `UserDefaults` or the log. `Distribution.isSandboxed` (the `APP_SANDBOX_CONTAINER_ID`
     environment variable) hides scripts, Services and the headless modes in the App Store
-    build. `main.swift` handles `--transform <id>` and `--set-key <account>` before
+    build, switches `Keychain` to the data protection keychain, puts the default scrap
+    file in the container and routes Choose… through `AppDelegate.adopt` (moves the file,
+    saves a security-scoped bookmark in `ScrapFileLocation`; an unresolvable bookmark shows
+    an alert before the panel). Spec: `docs/specs/2026-10-29-app-store-design.md`. `main.swift` handles `--transform <id>` and `--set-key <account>` before
     `NSApplication` exists (`HeadlessTransform`). The palette is a
     `PaletteView` inside the panel driven by `PaletteController` (rows come from Core's
     `PaletteRows`: `Recent` first, last-used wins ties); `BenchPanel.sendEvent` closes it on a
@@ -176,7 +190,8 @@ holds the full brand brief and the implementation plans. The parts that affect c
   call the product or its scraps "notes" / "journal" in user-facing text.
 - Voice in UI copy, errors, README and release notes: short sentences, no exclamation marks,
   state what happens and what does not.
-- Fully open source (MIT), no monetisation. Authorship is deliberate: author name,
+- Source MIT, direct build free, App Store build a one-time purchase, GitHub Sponsors the only
+  other money; no "Pro", no tiers, no pricing in the app, no Sponsor link in the sandboxed build. Authorship is deliberate: author name,
   `sergey@nosenko.org` and GitHub handle are spelled identically in README, About,
-  `CODEOWNERS`, SECURITY.md. Nothing that looks commercial (pricing, "Pro", waitlist).
+  `CODEOWNERS`, SECURITY.md.
 - Fonts are monospace everywhere in the app; emphasis is colour/weight only (see `Theme`).

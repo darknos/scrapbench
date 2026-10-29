@@ -43,6 +43,16 @@ of conflict copies (below).
 come from `FileManager`, which returns the container paths in the sandbox;
 no code change there.
 
+Found while testing: the first launch of a sandboxed build moves
+`~/Library/Preferences/org.nosenko.Scrapbench.plist` into the container
+(macOS container migration for the same bundle id). For a user who installs
+the App Store build next to the direct build this means the store build
+starts with their settings (font, hotkey, window frame, AI provider) and
+the direct build falls back to defaults. `filePath` is migrated too but
+ignored in the sandbox (no bookmark), so the store build still starts on
+the container file. README says so in one sentence; nothing in the code
+works around it.
+
 ## Scrap file
 
 ### Default

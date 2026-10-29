@@ -23,6 +23,13 @@ Or download `Scrapbench-<version>.dmg` from the
 `Scrapbench.app` into `Applications` (a `.zip` is there too). Releases are signed
 with a Developer ID and notarized. macOS 14 or later.
 
+Or buy it on the [Mac App Store](https://apps.apple.com/app/scrapbench) (link
+goes live with the listing). The App Store build is the same app in the macOS
+sandbox: scripts and Services are not available there, prompts are. The source
+is MIT and the direct build is free. Installing the App Store build takes over
+the settings of the direct build (macOS moves them into the sandbox container);
+the direct build then starts with defaults.
+
 ## Build
 
 Requires Xcode 27 / Swift 6 and `rsvg-convert` (`brew install librsvg`) for the
@@ -146,6 +153,7 @@ Design: `docs/specs/2026-10-26-daily-notes-design.md`.
 ## Author
 
 Sergey Nosenko, `sergey@nosenko.org`, [github.com/darknos](https://github.com/darknos).
+Sponsor: [github.com/sponsors/darknos](https://github.com/sponsors/darknos).
 Contributions: see `CONTRIBUTING.md`. Security reports: see `SECURITY.md`.
 
 ## License
