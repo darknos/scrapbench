@@ -95,6 +95,6 @@ enum HelpText {
     The bench floats over other windows; turn "Stay on top" off in Settings to let them cover it.
     Backups: ~/Library/Application Support/Scrapbench/backups/, one per day, 7 kept.
     If the file changed on disk while the panel was open, your text is written
-    to <name>.conflict-<timestamp>.md next to it instead of overwriting.
+    to <name>.conflict-<timestamp>.md in ~/Library/Application Support/Scrapbench/ instead of overwriting.
     """
 }

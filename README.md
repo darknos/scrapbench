@@ -53,7 +53,7 @@ Backups: first open of each day copies the file to
 `~/Library/Application Support/Scrapbench/backups/`, newest 7 kept.
 Failed saves land in `~/Library/Application Support/Scrapbench/unsaved-*.md`.
 If the file changed on disk while the panel was open, your text is written
-to `<name>.conflict-<timestamp>.md` next to it instead.
+to `<name>.conflict-<timestamp>.md` in `~/Library/Application Support/Scrapbench/` instead.
 
 ## Keys
 

@@ -59,9 +59,8 @@ public final class ScrapStore {
         let onDisk = try readData().map(Self.fingerprint(of:)) ?? ""
         let data = Data(text.utf8)
         if onDisk != expecting.fingerprint {
-            let conflictURL = fileURL
-                .deletingLastPathComponent()
-                .appendingPathComponent("\(baseName).conflict-\(timestamp()).md")
+            try fm.createDirectory(at: supportDirectory, withIntermediateDirectories: true)
+            let conflictURL = supportDirectory.appendingPathComponent("\(baseName).conflict-\(timestamp()).md")
             try write(data, to: conflictURL)
             throw ScrapStoreError.externalChange(conflictURL: conflictURL)
         }

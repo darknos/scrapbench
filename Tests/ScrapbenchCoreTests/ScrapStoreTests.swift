@@ -57,11 +57,19 @@ import Testing
         #expect(throws: ScrapStoreError.self) {
             try s.save(text: "a\nmine\n", expecting: snap)
         }
-        let files = try listing(dir)
-        #expect(files.count == 2)
-        let conflict = try #require(files.first { $0.hasPrefix("scraps.conflict-") && $0.hasSuffix(".md") })
-        #expect(try String(contentsOf: dir.appendingPathComponent(conflict), encoding: .utf8) == "a\nmine\n")
+        #expect(try listing(dir) == ["scraps.md", "support"])
+        let conflict = try #require(try listing(support).first { $0.hasPrefix("scraps.conflict-") && $0.hasSuffix(".md") })
+        #expect(try String(contentsOf: support.appendingPathComponent(conflict), encoding: .utf8) == "a\nmine\n")
         #expect(try String(contentsOf: file, encoding: .utf8) == "changed\n")
+    }
+
+    @Test func conflictCreatesSupportDir() throws {
+        let s = store()
+        let snap = try s.save(text: "a\n", expecting: try s.load())
+        try Data("changed\n".utf8).write(to: file)
+        #expect(!FileManager.default.fileExists(atPath: support.path))
+        #expect(throws: ScrapStoreError.self) { try s.save(text: "b\n", expecting: snap) }
+        #expect(try listing(support).count == 1)
     }
 
     @Test func rescueWritesToSupportDir() throws {

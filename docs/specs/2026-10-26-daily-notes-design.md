@@ -114,7 +114,9 @@ strings; the app creates one per panel session.
   Missing file → empty text, no error. Fingerprint = SHA-256 of bytes.
 - `save(text:, expecting: Snapshot) throws`: re-reads the file; if its
   fingerprint differs from `expecting` → writes the new text to
-  `<name>.conflict-<timestamp>.md` next to the file and throws
+  `~/Library/Application Support/Scrapbench/<name>.conflict-<timestamp>.md`
+  (the support directory, not next to the file: a sandboxed app has no
+  access to the file's siblings) and throws
   `.externalChange(conflictURL)`. Otherwise atomic write (temp file +
   rename), returns the new fingerprint.
 - `writeRescue(text:) -> URL`: writes to
@@ -199,7 +201,7 @@ Principle: typed text is never lost.
 | File missing | Not an error; empty buffer, file created on first save. |
 | File unreadable (permissions, not UTF-8) | Banner with reason + "Open Settings"; editor read-only. |
 | Write fails | Panel stays open, banner, copy written to rescue dir; next `Esc` retries. |
-| External change detected on save | Our text saved as `.conflict-<ts>.md`, banner, panel stays open; no merge. |
+| External change detected on save | Our text saved as `.conflict-<ts>.md` in the support directory, banner, panel stays open; no merge. |
 | Hotkey already taken | Shown by `KeyboardShortcuts` recorder; menu bar Open still works. |
 | Crash mid-session | At most ~2 s of text lost thanks to autosave; a stray empty separator may remain. |
 
@@ -218,7 +220,7 @@ Unit tests (`swift test`, Swift Testing, written TDD-style) for
   survive `finalize`.
 - `ScrapStore`: missing file loads empty; save then load round-trips;
   atomic write leaves no temp files; external change raises error and
-  writes conflict file; backup created once per day and pruned to 7.
+  writes conflict file to the support directory; backup created once per day and pruned to 7.
 - Highlighting: golden tests per grammar; `CodeBlockMap` with closed,
   unclosed and adjacent fences; separator recognition; Markdown regions
   do not leak into code blocks.
@@ -235,4 +237,4 @@ Manual checklist (UI, run after `make app`):
 - Launch at login toggle reflects in System Settings.
 - 5 MB generated file: panel appears and accepts typing within ~1 s.
 - Editing the file in another editor while the panel is open, then `Esc`:
-  conflict file appears, banner shown.
+  conflict file appears in the support directory, banner shown.
