@@ -8,6 +8,7 @@ struct SettingsView: View {
     @ObservedObject var settings = Settings.shared
     @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
     @State private var loginError: String?
+    @State private var fileError: String?
     @State private var servicePlan = ServicePlan(entries: [], installed: [])
     @State private var installedServices = 0
     @State private var serviceError: String?
@@ -52,12 +53,16 @@ struct SettingsView: View {
         Form {
             Section("Scrap file") {
                 HStack {
-                    Text(settings.fileURL.path)
+                    Text(displayedFilePath)
                         .truncationMode(.middle)
                         .lineLimit(1)
                         .textSelection(.enabled)
                     Spacer()
+                    Button("Show in Finder") { NSWorkspace.shared.activateFileViewerSelecting([settings.fileURL]) }
                     Button("Choose…", action: chooseFile)
+                }
+                if let fileError {
+                    Text(fileError).font(.caption).foregroundStyle(.red)
                 }
             }
             Section("Hotkey") {
@@ -311,8 +316,23 @@ struct SettingsView: View {
 
     private var delegate: AppDelegate { NSApp.delegate as! AppDelegate }
 
+    /// The container path is long and says nothing to the user; show it from
+    /// Application Support down.
+    private var displayedFilePath: String {
+        let path = settings.fileURL.path
+        let support = Settings.supportDirectory.path
+        guard Distribution.isSandboxed, path.hasPrefix(support) else { return path }
+        return "Application Support/Scrapbench" + path.dropFirst(support.count)
+    }
+
     private func chooseFile() {
-        if let url = delegate.chooseScrapFile() { settings.fileURL = url }
+        guard let url = delegate.chooseScrapFile() else { return }
+        do {
+            try delegate.adopt(url)
+            fileError = nil
+        } catch {
+            fileError = error.localizedDescription
+        }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {

@@ -13,10 +13,15 @@ struct KeychainError: LocalizedError {
 enum Keychain {
     static let service = "org.nosenko.Scrapbench"
 
+    /// The sandboxed build keeps keys in the data protection keychain: the
+    /// login keychain shows an access dialog for an item written under
+    /// another signature (a direct build with the same service and account).
     private static func query(_ account: String) -> [String: Any] {
-        [kSecClass as String: kSecClassGenericPassword,
-         kSecAttrService as String: service,
-         kSecAttrAccount as String: account]
+        var query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrService as String: service,
+                                    kSecAttrAccount as String: account]
+        if Distribution.isSandboxed { query[kSecUseDataProtectionKeychain as String] = true }
+        return query
     }
 
     static func read(account: String) -> String? {
