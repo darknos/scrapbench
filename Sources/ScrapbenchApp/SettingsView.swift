@@ -309,18 +309,10 @@ struct SettingsView: View {
         refreshServices()
     }
 
+    private var delegate: AppDelegate { NSApp.delegate as! AppDelegate }
+
     private func chooseFile() {
-        let panel = NSSavePanel()
-        panel.title = "Choose scrap file"
-        panel.message = "Pick an existing file or type a new name"
-        panel.directoryURL = settings.fileURL.deletingLastPathComponent()
-        panel.nameFieldStringValue = settings.fileURL.lastPathComponent
-        panel.allowedContentTypes = [.plainText]
-        panel.allowsOtherFileTypes = true
-        panel.canCreateDirectories = true
-        if panel.runModal() == .OK, let url = panel.url {
-            settings.fileURL = url
-        }
+        if let url = delegate.chooseScrapFile() { settings.fileURL = url }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {

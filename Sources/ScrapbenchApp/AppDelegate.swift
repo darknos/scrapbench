@@ -13,14 +13,82 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.mainMenu = MainMenu.build(about: #selector(openAbout), settings: #selector(openSettings),
                                         help: #selector(openHelp), transform: #selector(openTransformPalette),
                                         repeatTransform: #selector(repeatTransform), target: self)
-        session = SessionController()
         statusItem = StatusItemController(open: #selector(openBench), about: #selector(openAbout),
                                           settings: #selector(openSettings), help: #selector(openHelp), target: self)
+        restoreScrapFile()
+        session = SessionController()
         hotkey = HotkeyController { [weak self] in self?.session.toggle() }
         NSApp.servicesProvider = self
         if CommandLine.arguments.contains("--open") { session.open() }
         routeSigtermThroughTerminate()
     }
+
+    // MARK: - Scrap file in the sandbox
+
+    /// The sandboxed build reaches a file outside its container only through
+    /// the bookmark saved by Choose…; without one the container default is used.
+    private func restoreScrapFile() {
+        guard Distribution.isSandboxed else { return }
+        switch ScrapFileLocation.restore() {
+        case .none:
+            break
+        case let .resolved(url):
+            Settings.shared.fileURL = url
+        case let .failed(path):
+            askForScrapFile(lostPath: path)
+        }
+    }
+
+    private func askForScrapFile(lostPath: String) {
+        var lostPath = lostPath
+        NSApp.activate(ignoringOtherApps: true)
+        while true {
+            let alert = NSAlert()
+            alert.messageText = "Scrapbench can't open \(lostPath)"
+            alert.informativeText = "The file was moved, deleted or is on a volume that is not mounted."
+            alert.addButton(withTitle: "Choose…")
+            alert.addButton(withTitle: "Use default")
+            if alert.runModal() == .alertFirstButtonReturn {
+                guard let url = chooseScrapFile() else { continue }
+                do { try adopt(url) } catch { lostPath = url.path; continue }
+            } else {
+                ScrapFileLocation.forget()
+                Settings.shared.fileURL = Settings.defaultFileURL
+            }
+            return
+        }
+    }
+
+    /// The Choose… panel shared by Settings and the launch alert.
+    func chooseScrapFile() -> URL? {
+        let panel = NSSavePanel()
+        panel.title = "Choose scrap file"
+        panel.message = "Pick an existing file or type a new name"
+        panel.directoryURL = Settings.shared.fileURL.deletingLastPathComponent()
+        panel.nameFieldStringValue = Settings.shared.fileURL.lastPathComponent
+        panel.allowedContentTypes = [.plainText]
+        panel.allowsOtherFileTypes = true
+        panel.canCreateDirectories = true
+        return panel.runModal() == .OK ? panel.url : nil
+    }
+
+    /// Switches the app to `url`. In the sandbox a new name takes the current
+    /// file with it (the container default is hidden from the user, so
+    /// choosing a place means moving there) and the bookmark is saved.
+    func adopt(_ url: URL) throws {
+        session?.close()
+        let current = Settings.shared.fileURL
+        if Distribution.isSandboxed {
+            let fm = FileManager.default
+            if url != current, !fm.fileExists(atPath: url.path), fm.fileExists(atPath: current.path) {
+                try fm.moveItem(at: current, to: url)
+            }
+            try ScrapFileLocation.remember(url)
+        }
+        Settings.shared.fileURL = url
+    }
+
+    @objc func closeBench() { session.close() }
 
     /// `kill`/`pkill` would drop the process with the panel open and leave
     /// the session's empty separator in the file; go through the normal quit.
