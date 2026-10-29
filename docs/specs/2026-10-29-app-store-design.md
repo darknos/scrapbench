@@ -70,7 +70,9 @@ differently:
 - The chosen URL is an existing file: the app uses it as is. Its content
   is not touched; the file in the container is left where it is.
 - The chosen URL does not exist: the current file is moved there
-  (`FileManager.moveItem`), so the scraps follow the user. Backups stay
+  (`FileManager.moveItem`), so the scraps follow the user. If there is no
+  current file yet (nothing saved), an empty file is created, because a
+  bookmark needs a file. Backups stay
   in the container. If the panel is open, the session is saved and hidden
   first, as on `Esc`.
 - Either way the app stores a security-scoped bookmark
@@ -96,7 +98,9 @@ the file:
    (`bookmarkDataIsStale`), it is re-created from the resolved URL and
    saved.
 3. Bookmark does not resolve (file deleted, volume missing, permission
-   revoked): the app shows an `NSAlert` before the panel can open:
+   revoked), or resolves to a path inside `.Trash` (a bookmark follows the
+   file into the Trash, and autosaving there would lose the scraps on the
+   next Empty Trash): the app shows an `NSAlert` before the panel can open:
    "Scrapbench can't open <path>" with the buttons `Choose…` (runs the
    Choose… flow; cancelling it shows the alert again) and `Use default`
    (clears `fileBookmark`, sets the container default; an existing default
@@ -153,7 +157,13 @@ annoyance of ad-hoc rebuilds asking for the key is unrelated and stays.
   `com.apple.security.network.client`,
   `com.apple.security.files.user-selected.read-write`,
   `com.apple.security.files.bookmarks.app-scope`.
-  Nothing else: no Downloads, no Apple Events, no printing.
+  Nothing else: no Downloads, no Apple Events, no printing. The store
+  signature additionally carries `com.apple.application-identifier` and
+  `com.apple.developer.team-identifier`, taken from the provisioning profile
+  by `Scripts/appstore-entitlements.sh` (Xcode adds them itself; without them
+  App Store Connect rejects the bundle and the data protection keychain
+  answers `errSecMissingEntitlement`). The ad-hoc build must not have them or
+  it does not launch.
 - `Resources/PrivacyInfo.xcprivacy`: no tracking, no collected data types,
   accessed API types `NSPrivacyAccessedAPICategoryUserDefaults` (`CA92.1`)
   and `NSPrivacyAccessedAPICategoryFileTimestamp` (`C617.1`, backups and
