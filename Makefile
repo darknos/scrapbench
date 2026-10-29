@@ -56,8 +56,11 @@ appstore: build $(ICONS)
 	$(assemble_bundle)
 	cp Resources/PrivacyInfo.xcprivacy $(BUNDLE)/Contents/Resources/
 	$(if $(PROFILE),cp "$(PROFILE)" $(BUNDLE)/Contents/embedded.provisionprofile,)
+	# With a profile the signature also needs the application and team identifiers;
+	# an ad-hoc build must not have them or it does not launch.
+	$(if $(PROFILE),Scripts/appstore-entitlements.sh "$(PROFILE)" $(BUILD)/appstore.entitlements,cp Resources/Scrapbench.entitlements $(BUILD)/appstore.entitlements)
 	codesign --force --sign "$(SIGN_APP)" --deep --options runtime $(TIMESTAMP_APP) \
-	    --entitlements Resources/Scrapbench.entitlements $(BUNDLE)
+	    --entitlements $(BUILD)/appstore.entitlements $(BUNDLE)
 	$(if $(filter -,$(SIGN_PKG)),@echo "built $(BUNDLE) (ad-hoc, sandboxed, no .pkg)",\
 	    productbuild --component $(BUNDLE) /Applications --sign "$(SIGN_PKG)" $(PKG) && echo "built $(PKG)")
 

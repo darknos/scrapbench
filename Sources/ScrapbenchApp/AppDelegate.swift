@@ -15,8 +15,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
                                         repeatTransform: #selector(repeatTransform), target: self)
         statusItem = StatusItemController(open: #selector(openBench), about: #selector(openAbout),
                                           settings: #selector(openSettings), help: #selector(openHelp), target: self)
-        restoreScrapFile()
+        // The session does no file I/O until open(), which rebuilds its store
+        // from Settings; Quit from the status item during the alert needs it.
         session = SessionController()
+        restoreScrapFile()
         hotkey = HotkeyController { [weak self] in self?.session.toggle() }
         NSApp.servicesProvider = self
         if CommandLine.arguments.contains("--open") { session.open() }
@@ -83,6 +85,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             if url != current, !fm.fileExists(atPath: url.path), fm.fileExists(atPath: current.path) {
                 try fm.moveItem(at: current, to: url)
             }
+            // A bookmark needs a file: a fresh install has none until the first save.
+            if !fm.fileExists(atPath: url.path) { try Data().write(to: url) }
             try ScrapFileLocation.remember(url)
         }
         Settings.shared.fileURL = url

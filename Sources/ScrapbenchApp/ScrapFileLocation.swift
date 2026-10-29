@@ -19,7 +19,13 @@ enum ScrapFileLocation {
         guard let data = defaults.data(forKey: bookmarkKey) else { return .none }
         var stale = false
         do {
-            let url = try URL(resolvingBookmarkData: data, options: [.withSecurityScope], relativeTo: nil, bookmarkDataIsStale: &stale)
+            let url = try URL(resolvingBookmarkData: data, options: [.withSecurityScope, .withoutUI],
+                              relativeTo: nil, bookmarkDataIsStale: &stale)
+            // A bookmark follows a file moved to the Trash; opening and
+            // autosaving there would lose the scraps on the next Empty Trash.
+            if url.pathComponents.contains(where: { $0 == ".Trash" || $0 == ".Trashes" }) {
+                return .failed(path: defaults.string(forKey: "filePath") ?? url.path)
+            }
             startAccess(url)
             if stale { try? remember(url, defaults: defaults) }
             return .resolved(url)
