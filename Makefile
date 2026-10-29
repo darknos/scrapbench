@@ -6,10 +6,22 @@ BIN      = $(shell swift build -c release --show-bin-path)
 # A real identity gets a secure timestamp, which notarization requires; ad-hoc cannot have one.
 SIGN    ?= -
 TIMESTAMP = $(if $(filter -,$(SIGN)),--timestamp=none,--timestamp)
+# App Store build: SIGN_APP is the "Apple Distribution" identity, SIGN_PKG the
+# "3rd Party Mac Developer Installer" one, PROFILE the Mac App Store provisioning
+# profile. With the defaults the app is signed ad-hoc with the sandbox entitlements
+# and no .pkg is made, which is enough to test the sandbox locally.
+SIGN_APP ?= -
+SIGN_PKG ?= -
+PROFILE  ?=
+TIMESTAMP_APP = $(if $(filter -,$(SIGN_APP)),--timestamp=none,--timestamp)
+
+VERSION = $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
+DMG     = $(BUILD)/$(APP)-$(VERSION).dmg
+PKG     = $(BUILD)/$(APP)-$(VERSION).pkg
 
 ICONS    = $(BUILD)/icons/AppIcon.icns
 
-.PHONY: build app run test clean sample icons dmg
+.PHONY: build app appstore run test clean sample icons dmg
 
 build:
 	swift build -c release --product ScrapbenchApp
@@ -23,7 +35,7 @@ $(ICONS): Resources/Icon/AppIcon.svg Resources/Icon/MenuIcon.svg Scripts/make-ic
 	mkdir -p $(BUILD)/icons
 	Scripts/make-icons.sh $(BUILD)/icons
 
-app: build $(ICONS)
+define assemble_bundle
 	rm -rf $(BUNDLE)
 	mkdir -p $(BUNDLE)/Contents/MacOS $(BUNDLE)/Contents/Resources
 	cp $(BIN)/ScrapbenchApp $(BUNDLE)/Contents/MacOS/$(APP)
@@ -31,14 +43,26 @@ app: build $(ICONS)
 	cp $(BUILD)/icons/AppIcon.icns $(BUILD)/icons/MenuIcon.png $(BUILD)/icons/MenuIcon@2x.png $(BUNDLE)/Contents/Resources/
 	# KeyboardShortcuts ships a resource bundle for its recorder UI
 	-cp -R $(BIN)/KeyboardShortcuts_KeyboardShortcuts.bundle $(BUNDLE)/Contents/Resources/ 2>/dev/null
+endef
+
+app: build $(ICONS)
+	$(assemble_bundle)
 	codesign --force --sign "$(SIGN)" --deep --options runtime $(TIMESTAMP) $(BUNDLE)
 	@echo "built $(BUNDLE)"
 
+# Sandboxed build for the Mac App Store. Needs `make appstore SIGN_APP=… SIGN_PKG=… PROFILE=…`
+# for a real package; see docs/specs/2026-10-29-app-store-design.md.
+appstore: build $(ICONS)
+	$(assemble_bundle)
+	cp Resources/PrivacyInfo.xcprivacy $(BUNDLE)/Contents/Resources/
+	$(if $(PROFILE),cp "$(PROFILE)" $(BUNDLE)/Contents/embedded.provisionprofile,)
+	codesign --force --sign "$(SIGN_APP)" --deep --options runtime $(TIMESTAMP_APP) \
+	    --entitlements Resources/Scrapbench.entitlements $(BUNDLE)
+	$(if $(filter -,$(SIGN_PKG)),@echo "built $(BUNDLE) (ad-hoc, sandboxed, no .pkg)",\
+	    productbuild --component $(BUNDLE) /Applications --sign "$(SIGN_PKG)" $(PKG) && echo "built $(PKG)")
+
 run: app
 	open $(BUNDLE)
-
-VERSION = $(shell /usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Resources/Info.plist)
-DMG     = $(BUILD)/$(APP)-$(VERSION).dmg
 
 # Plain image: the app next to an Applications symlink. Needs `make app` first.
 dmg:
