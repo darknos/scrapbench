@@ -44,9 +44,13 @@ enum IndentUnit: String, CaseIterable {
 final class Settings: ObservableObject {
     static let shared = Settings()
 
-    static let defaultFileURL = FileManager.default
-        .urls(for: .documentDirectory, in: .userDomainMask)[0]
-        .appendingPathComponent("scrapbench.md")
+    /// In the sandbox the file lives in the container next to the backups;
+    /// Documents would need a permission dialog on every first launch.
+    static var defaultFileURL: URL {
+        Distribution.isSandboxed
+            ? supportDirectory.appendingPathComponent("scrapbench.md")
+            : FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("scrapbench.md")
+    }
     static let supportDirectory = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Scrapbench")
@@ -72,7 +76,11 @@ final class Settings: ObservableObject {
     private let defaults = UserDefaults.standard
 
     private init() {
-        fileURL = defaults.string(forKey: "filePath").map { URL(fileURLWithPath: $0) } ?? Self.defaultFileURL
+        // Sandboxed: the bookmark is the source of truth and AppDelegate sets
+        // fileURL after resolving it; a bare path grants no access.
+        fileURL = Distribution.isSandboxed
+            ? Self.defaultFileURL
+            : defaults.string(forKey: "filePath").map { URL(fileURLWithPath: $0) } ?? Self.defaultFileURL
         fontName = defaults.string(forKey: "fontName") ?? "Menlo"
         let size = defaults.double(forKey: "fontSize")
         fontSize = size > 0 ? size : 14
