@@ -1,7 +1,17 @@
+import Foundation
+
 /// Shown in the help window through the regular editor, so every example
 /// below is highlighted exactly as it would be in the scrap file.
 enum HelpText {
-    static let markdown = """
+    /// Paths depend on the build: the sandboxed app keeps everything in its
+    /// container. `NSHomeDirectory()` is the container there, so the real home
+    /// comes from the passwd entry and the container path stays visible.
+    private static func tilde(_ url: URL) -> String {
+        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
+        return url.path.replacingOccurrences(of: home, with: "~")
+    }
+
+    static var markdown: String { """
     # Scrapbench Help
 
     ## Keys
@@ -90,11 +100,11 @@ enum HelpText {
 
     ## Files
 
-    File: ~/Documents/scrapbench.md, changeable in Settings.
+    File: \(tilde(Settings.defaultFileURL)), changeable in Settings.
     Appearance follows macOS; Settings can pin it to light or dark.
     The bench floats over other windows; turn "Stay on top" off in Settings to let them cover it.
-    Backups: ~/Library/Application Support/Scrapbench/backups/, one per day, 7 kept.
+    Backups: \(tilde(Settings.supportDirectory))/backups/, one per day, 7 kept.
     If the file changed on disk while the panel was open, your text is written
-    to <name>.conflict-<timestamp>.md in ~/Library/Application Support/Scrapbench/ instead of overwriting.
-    """
+    to <name>.conflict-<timestamp>.md in \(tilde(Settings.supportDirectory))/ instead of overwriting.
+    """ }
 }
