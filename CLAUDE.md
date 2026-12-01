@@ -44,9 +44,11 @@ is verified by running the app.
   `~/Library/Containers/org.nosenko.Scrapbench/`: its own defaults, scrap file, Transformers
   folder. The first sandboxed launch on a machine MOVES `~/Library/Preferences/org.nosenko.Scrapbench.plist`
   into the container (macOS container migration), and from then on `defaults read/write
-  org.nosenko.Scrapbench` addresses the container, not the host plist. Copy the plist aside
-  before the first `make appstore` run, restore it with
-  `defaults import ~/Library/Preferences/org.nosenko.Scrapbench.plist <copy>`.
+  org.nosenko.Scrapbench` addresses the container, not the host plist. Copy the plist out of
+  `~/Library/Preferences` before the first `make appstore` run: the migration takes every file
+  named `org.nosenko.Scrapbench*` there, a backup next to it included. Restore with the full
+  host path, `defaults import ~/Library/Preferences/org.nosenko.Scrapbench.plist <copy>`;
+  `defaults import org.nosenko.Scrapbench …` writes into the container.
   Deleting the container repeats the migration. Driving the sandboxed app with System Events
   needs a launch through `open build/Scrapbench.app`, not the binary; key events from
   `demo-driver` land in the terminal unless the panel is key, so prefer AX clicks there.
