@@ -4,11 +4,9 @@ import Foundation
 /// below is highlighted exactly as it would be in the scrap file.
 enum HelpText {
     /// Paths depend on the build: the sandboxed app keeps everything in its
-    /// container. `NSHomeDirectory()` is the container there, so the real home
-    /// comes from the passwd entry and the container path stays visible.
+    /// container, and the container path stays visible.
     private static func tilde(_ url: URL) -> String {
-        let home = getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory()
-        return url.path.replacingOccurrences(of: home, with: "~")
+        url.path.replacingOccurrences(of: Settings.userHome.path, with: "~")
     }
 
     static var markdown: String { """

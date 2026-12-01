@@ -51,6 +51,9 @@ final class Settings: ObservableObject {
             ? supportDirectory.appendingPathComponent("scrapbench.md")
             : FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0].appendingPathComponent("scrapbench.md")
     }
+    /// The user's real home. In the sandbox `NSHomeDirectory()` and the
+    /// FileManager directories point into the container.
+    static let userHome = URL(fileURLWithPath: getpwuid(getuid()).map { String(cString: $0.pointee.pw_dir) } ?? NSHomeDirectory())
     static let supportDirectory = FileManager.default
         .urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
         .appendingPathComponent("Scrapbench")

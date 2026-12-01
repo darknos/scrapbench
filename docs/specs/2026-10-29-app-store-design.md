@@ -64,8 +64,14 @@ empty file in the container.
 
 ### Choose… (App Store build)
 
-The `NSSavePanel` in Settings stays. In the sandbox the result is handled
-differently:
+The `NSSavePanel` in Settings stays. In the sandbox it starts in
+`~/Documents` while the current file is in the container (the panel runs
+outside the sandbox, cannot show the container and otherwise falls back to a
+folder of its own choosing, seen as the direct build's
+`~/Library/Application Support/Scrapbench/`), and in the current file's
+folder otherwise. Its message says what a new name does: "Pick an existing
+file or type a new name. A new name moves the scrap file there." The result
+is handled differently from the direct build:
 
 - The chosen URL is an existing file: the app uses it as is. Its content
   is not touched; the file in the container is left where it is.
@@ -102,10 +108,12 @@ the file:
    file into the Trash, and autosaving there would lose the scraps on the
    next Empty Trash): the app shows an `NSAlert` before the panel can open:
    "Scrapbench can't open <path>" with the buttons `Choose…` (runs the
-   Choose… flow; cancelling it shows the alert again) and `Use default`
+   Choose… flow; cancelling it shows the alert again), `Use default`
    (clears `fileBookmark`, sets the container default; an existing default
-   file is used, not overwritten). The status item is installed first so
-   the user can quit from the menu.
+   file is used, not overwritten) and `Quit` (also on `Esc`; the bookmark
+   stays, so a volume that mounts later, as at login, is found on the next
+   launch). The status item menu is disabled while the alert runs, so
+   `Quit` is the only way out without changing the file.
 
 The resolved `fileURL` goes into `ScrapStore` as today. No other code
 knows about bookmarks.
@@ -262,7 +270,8 @@ installed `.pkg`:
    is gone from the container, the panel shows the new name.
 3. Relaunch: the same file opens without a dialog (bookmark resolved).
 4. Delete the file in Finder, relaunch: the alert appears; `Use default`
-   opens the container file; `Choose…` from the alert works too.
+   opens the container file; `Choose…` from the alert works too; `Quit`
+   exits and the next launch shows the alert again.
 5. Settings → AI: enter a key, Test succeeds, relaunch, no keychain dialog.
 6. A `.prompt` in the container Transformers folder runs from the palette.
 7. Direct build after the change: conflict copy appears in Application

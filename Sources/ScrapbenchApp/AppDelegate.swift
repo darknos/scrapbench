@@ -50,12 +50,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             alert.informativeText = "The file was moved, deleted or is on a volume that is not mounted."
             alert.addButton(withTitle: "Choose…")
             alert.addButton(withTitle: "Use default")
-            if alert.runModal() == .alertFirstButtonReturn {
+            // The status item menu is disabled while the alert runs. Quit keeps
+            // the bookmark, so a volume that mounts later is found on the next launch.
+            alert.addButton(withTitle: "Quit").keyEquivalent = "\u{1b}"
+            switch alert.runModal() {
+            case .alertFirstButtonReturn:
                 guard let url = chooseScrapFile() else { continue }
                 do { try adopt(url) } catch { lostPath = url.path; continue }
-            } else {
+            case .alertSecondButtonReturn:
                 ScrapFileLocation.forget()
                 Settings.shared.fileURL = Settings.defaultFileURL
+            default:
+                NSApp.terminate(nil)
             }
             return
         }
@@ -64,10 +70,20 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     /// The Choose… panel shared by Settings and the launch alert.
     func chooseScrapFile() -> URL? {
         let panel = NSSavePanel()
+        let current = Settings.shared.fileURL
         panel.title = "Choose scrap file"
-        panel.message = "Pick an existing file or type a new name"
-        panel.directoryURL = Settings.shared.fileURL.deletingLastPathComponent()
-        panel.nameFieldStringValue = Settings.shared.fileURL.lastPathComponent
+        if Distribution.isSandboxed {
+            panel.message = "Pick an existing file or type a new name. A new name moves the scrap file there."
+            // The panel cannot show the container and falls back to a folder of
+            // its own choosing; Documents is where the user expects the file.
+            panel.directoryURL = current.path.hasPrefix(Settings.supportDirectory.path)
+                ? Settings.userHome.appendingPathComponent("Documents")
+                : current.deletingLastPathComponent()
+        } else {
+            panel.message = "Pick an existing file or type a new name"
+            panel.directoryURL = current.deletingLastPathComponent()
+        }
+        panel.nameFieldStringValue = current.lastPathComponent
         panel.allowedContentTypes = [.plainText]
         panel.allowsOtherFileTypes = true
         panel.canCreateDirectories = true
